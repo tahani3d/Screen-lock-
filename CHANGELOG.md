@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+- Enlarged and boldened the final full-screen pulsing countdown.
+- Increased the compact top countdown text size by 10%.
+- Added an audible beep for each of the final ten seconds.
+- Removed the countdown overlay and stopped its animation and sound before locking the device.
+
+
 ## 1.1.0
 - Added the 80% compact warning overlay.
 - Added the 95% full-screen pulsing countdown.
