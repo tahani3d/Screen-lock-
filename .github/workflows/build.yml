@@ -32,6 +32,16 @@ jobs:
         with:
           gradle-version: 8.7
 
+      - name: Validate Android resource filenames
+        run: |
+          invalid=$(find app/src/main/res -type f ! -name '*.xml' -print)
+          if [ -n "$invalid" ]; then
+            echo "Invalid resource filenames found:"
+            echo "$invalid"
+            exit 1
+          fi
+          echo "All Android resource files have valid XML filenames."
+
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
 
