@@ -36,10 +36,7 @@ class TimerService : Service() {
     private var timerView: TextView? = null
     private var pulseAnimator: ValueAnimator? = null
     private var toneGenerator: ToneGenerator? = null
-    private var totalDuration = 0L
-    private var currentMode = 0
     private var lastBeepSecond = Long.MIN_VALUE
-    private var lastPulseSecond = Long.MIN_VALUE
     private var lastPulseSecond = Long.MIN_VALUE
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -51,20 +48,16 @@ class TimerService : Service() {
             return START_NOT_STICKY
         }
 
-        totalDuration = duration
         startAsForeground()
         timer?.cancel()
         removeTimerOverlay()
-        currentMode = 0
         lastBeepSecond = Long.MIN_VALUE
         lastPulseSecond = Long.MIN_VALUE
         toneGenerator?.release()
         toneGenerator = ToneGenerator(AudioManager.STREAM_ALARM, 100)
 
-        timer = object : CountDownTimer(totalDuration, 100L) {
+        timer = object : CountDownTimer(duration, 100L) {
             override fun onTick(millisUntilFinished: Long) {
-                val elapsed = totalDuration - millisUntilFinished
-                val progress = elapsed.toDouble() / totalDuration.toDouble()
                 val seconds = (millisUntilFinished + 999L) / 1000L
                 val label = String.format(
                     Locale.US,
@@ -81,33 +74,17 @@ class TimerService : Service() {
                     }
                 }
 
-                when {
-                    progress >= 0.95 -> {
-                        if (currentMode != 2) {
-                            currentMode = 2
-                            showFullScreenPulse()
-                        }
-                        updateTimerText(label)
-                        pulseOncePerSecond(label, millisUntilFinished)
+                if (seconds in 1L..10L) {
+                    if (timerView == null) {
+                        showFullScreenPulse()
                     }
-                    progress >= 0.80 -> {
-                        if (currentMode != 1) {
-                            currentMode = 1
-                            showCompactTimer()
-                        }
-                        updateTimerText(label)
-                    }
-                    else -> {
-                        if (currentMode != 0) {
-                            currentMode = 0
-                            removeTimerOverlay()
-                        }
-                    }
+                    pulseOncePerSecond(label, millisUntilFinished)
+                } else {
+                    removeTimerOverlay()
                 }
             }
 
             override fun onFinish() {
-                pulseAnimator?.cancel()
                 removeTimerOverlay()
                 toneGenerator?.release()
                 toneGenerator = null
@@ -125,39 +102,7 @@ class TimerService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun showCompactTimer() {
-        val view = TextView(this).apply {
-            textSize = 16.5f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            gravity = Gravity.CENTER
-            setTextColor(Color.RED)
-            setPadding(dp(11), dp(6), dp(11), dp(6))
-            setBackgroundColor(Color.argb(102, 0, 0, 0))
-            isClickable = false
-            isFocusable = false
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }
-        timerView = view
-        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
-
-        val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = dp(18)
-        }
-        windowManager?.addView(view, params)
-    }
-
     private fun showFullScreenPulse() {
-        pulseAnimator?.cancel()
         val view = TextView(this).apply {
             textSize = 104f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -206,10 +151,6 @@ class TimerService : Service() {
         }
     }
 
-    private fun updateTimerText(label: String) {
-        timerView?.text = label
-    }
-
     private fun removeTimerOverlay() {
         pulseAnimator?.cancel()
         pulseAnimator = null
@@ -256,7 +197,6 @@ class TimerService : Service() {
 
     override fun onDestroy() {
         timer?.cancel()
-        pulseAnimator?.cancel()
         removeTimerOverlay()
         toneGenerator?.release()
         toneGenerator = null
