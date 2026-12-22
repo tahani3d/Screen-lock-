@@ -40,6 +40,7 @@ class TimerService : Service() {
     private var currentMode = 0
     private var lastBeepSecond = Long.MIN_VALUE
     private var lastPulseSecond = Long.MIN_VALUE
+    private var lastPulseSecond = Long.MIN_VALUE
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -56,6 +57,7 @@ class TimerService : Service() {
         removeTimerOverlay()
         currentMode = 0
         lastBeepSecond = Long.MIN_VALUE
+        lastPulseSecond = Long.MIN_VALUE
         toneGenerator?.release()
         toneGenerator = ToneGenerator(AudioManager.STREAM_ALARM, 100)
 
