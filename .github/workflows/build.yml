@@ -48,6 +48,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ScreenLocker-v1.1.0
+          name: ScreenLocker-v1.3.0
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
