@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0
+- Removed percentage-based countdown triggers.
+- Displayed the full-screen final countdown only during the last 10 seconds.
+- Ensured the countdown overlay and animation are removed before locking and when the service stops.
+- Kept permission checks for overlay display and device-admin lock access before starting the timer.
+
+
 ## 1.2.0
 - Enlarged and boldened the final full-screen pulsing countdown.
 - Increased the compact top countdown text size by 10%.
