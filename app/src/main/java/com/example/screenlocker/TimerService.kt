@@ -12,6 +12,8 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.Build
 import android.os.CountDownTimer
 import android.os.IBinder
@@ -33,8 +35,11 @@ class TimerService : Service() {
     private var windowManager: WindowManager? = null
     private var timerView: TextView? = null
     private var pulseAnimator: ValueAnimator? = null
+    private var toneGenerator: ToneGenerator? = null
     private var totalDuration = 0L
     private var currentMode = 0
+    private var lastBeepSecond = Long.MIN_VALUE
+    private var lastPulseSecond = Long.MIN_VALUE
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -50,6 +55,9 @@ class TimerService : Service() {
         timer?.cancel()
         removeTimerOverlay()
         currentMode = 0
+        lastBeepSecond = Long.MIN_VALUE
+        toneGenerator?.release()
+        toneGenerator = ToneGenerator(AudioManager.STREAM_ALARM, 100)
 
         timer = object : CountDownTimer(totalDuration, 100L) {
             override fun onTick(millisUntilFinished: Long) {
@@ -62,6 +70,14 @@ class TimerService : Service() {
                     seconds / 60L,
                     seconds % 60L
                 )
+
+                if (seconds in 1L..10L && seconds != lastBeepSecond) {
+                    lastBeepSecond = seconds
+                    try {
+                        toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 150)
+                    } catch (_: Exception) {
+                    }
+                }
 
                 when {
                     progress >= 0.95 -> {
@@ -90,12 +106,15 @@ class TimerService : Service() {
 
             override fun onFinish() {
                 pulseAnimator?.cancel()
+                removeTimerOverlay()
+                toneGenerator?.release()
+                toneGenerator = null
+
                 val manager = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
                 val admin = ComponentName(this@TimerService, LockAdmin::class.java)
                 if (manager.isAdminActive(admin)) {
                     manager.lockNow()
                 }
-                removeTimerOverlay()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
             }
@@ -106,10 +125,11 @@ class TimerService : Service() {
 
     private fun showCompactTimer() {
         val view = TextView(this).apply {
-            textSize = 15f
+            textSize = 16.5f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER
             setTextColor(Color.RED)
-            setPadding(dp(10), dp(5), dp(10), dp(5))
+            setPadding(dp(11), dp(6), dp(11), dp(6))
             setBackgroundColor(Color.argb(102, 0, 0, 0))
             isClickable = false
             isFocusable = false
@@ -137,7 +157,8 @@ class TimerService : Service() {
     private fun showFullScreenPulse() {
         pulseAnimator?.cancel()
         val view = TextView(this).apply {
-            textSize = 58f
+            textSize = 104f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER
             setTextColor(Color.RED)
             setBackgroundColor(Color.TRANSPARENT)
@@ -145,6 +166,8 @@ class TimerService : Service() {
             isFocusable = false
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             alpha = 0f
+            includeFontPadding = false
+            setPadding(dp(8), dp(8), dp(8), dp(8))
         }
         timerView = view
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
@@ -180,8 +203,6 @@ class TimerService : Service() {
             start()
         }
     }
-
-    private var lastPulseSecond = Long.MIN_VALUE
 
     private fun updateTimerText(label: String) {
         timerView?.text = label
@@ -235,6 +256,8 @@ class TimerService : Service() {
         timer?.cancel()
         pulseAnimator?.cancel()
         removeTimerOverlay()
+        toneGenerator?.release()
+        toneGenerator = null
         super.onDestroy()
     }
 }
