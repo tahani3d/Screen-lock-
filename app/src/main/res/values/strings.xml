@@ -1,3 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">قفل‌کننده صفحه</string>
+    <string name="screen_off_accessibility_description">خاموش کردن نمایشگر در پایان تایمر</string>
 </resources>
