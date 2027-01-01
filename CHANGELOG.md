@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0
+- Prevented launching a second countdown while one is active; reopening the launcher during an active timer exits without changing the running timer.
+- Removed Device Admin lockNow so the app no longer invokes an immediate device-policy lock or asks for device-admin activation.
+- Added an AccessibilityService screen-off action, which uses Android's normal lock-screen action and does not set or change a device password.
+- Added an accessibility permission check and setup prompt before starting.
+
+
 ## 1.3.0
 - Removed percentage-based countdown triggers.
 - Displayed the full-screen final countdown only during the last 10 seconds.
