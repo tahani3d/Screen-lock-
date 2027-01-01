@@ -1,8 +1,5 @@
 package com.example.screenlocker
 
-import android.app.admin.DevicePolicyManager
-import android.content.ComponentName
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -26,6 +23,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        val activeUntil = getSharedPreferences(TimerService.PREFS_NAME, MODE_PRIVATE)
+            .getLong(TimerService.KEY_ACTIVE_UNTIL, 0L)
+        if (activeUntil > System.currentTimeMillis()) {
+            toast("تایمر در حال اجراست؛ امکان شروع تایمر جدید وجود ندارد")
+            finish()
+            return
+        }
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -34,12 +39,12 @@ class MainActivity : ComponentActivity() {
         }
 
         val title = TextView(this).apply {
-            text = "قفل خودکار صفحه"
+            text = "خاموشی خودکار صفحه"
             textSize = 25f
             gravity = Gravity.CENTER
         }
         val description = TextView(this).apply {
-            text = "پس از پایان زمان، صفحه گوشی با قفل معمول اندروید قفل می‌شود."
+            text = "در پایان زمان، فقط نمایشگر خاموش می‌شود؛ برنامه رمز یا قفل امنیتی جدیدی تنظیم نمی‌کند."
             textSize = 15f
             gravity = Gravity.CENTER
             setPadding(0, 18, 0, 24)
@@ -61,6 +66,14 @@ class MainActivity : ComponentActivity() {
         setContentView(root)
 
         start.setOnClickListener {
+            val currentEnd = getSharedPreferences(TimerService.PREFS_NAME, MODE_PRIVATE)
+                .getLong(TimerService.KEY_ACTIVE_UNTIL, 0L)
+            if (currentEnd > System.currentTimeMillis()) {
+                toast("یک تایمر از قبل فعال است")
+                finish()
+                return@setOnClickListener
+            }
+
             val minutes = input.text.toString().toLongOrNull()
             if (minutes == null || minutes < 1L || minutes > 10080L) {
                 toast("زمان را بین ۱ تا ۱۰۰۸۰ دقیقه وارد کنید")
@@ -68,36 +81,29 @@ class MainActivity : ComponentActivity() {
             }
 
             if (!Settings.canDrawOverlays(this)) {
-                startActivity(
-                    Intent(
-                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        Uri.parse("package:$packageName")
-                    )
-                )
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
                 toast("دسترسی نمایش روی برنامه‌های دیگر را فعال کنید")
                 return@setOnClickListener
             }
 
-            val manager = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
-            val admin = ComponentName(this, LockAdmin::class.java)
-            if (!manager.isAdminActive(admin)) {
-                startActivity(Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
-                    putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)
-                    putExtra(
-                        DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-                        "این دسترسی فقط برای قفل معمولی صفحه پس از پایان تایمر استفاده می‌شود."
-                    )
-                })
-                toast("دسترسی قفل صفحه را تأیید کنید و دوباره شروع را بزنید")
+            if (!ScreenOffAccessibilityService.isEnabled(this)) {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                toast("سرویس دسترس‌پذیری قفل صفحه را فعال کنید")
                 return@setOnClickListener
             }
+
+            val duration = minutes * 60_000L
+            getSharedPreferences(TimerService.PREFS_NAME, MODE_PRIVATE)
+                .edit()
+                .putLong(TimerService.KEY_ACTIVE_UNTIL, System.currentTimeMillis() + duration)
+                .commit()
 
             if (Build.VERSION.SDK_INT >= 33) {
                 notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
             }
 
             val serviceIntent = Intent(this, TimerService::class.java)
-                .putExtra(TimerService.EXTRA_DURATION, minutes * 60_000L)
+                .putExtra(TimerService.EXTRA_DURATION, duration)
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(serviceIntent)
             else startService(serviceIntent)
 
